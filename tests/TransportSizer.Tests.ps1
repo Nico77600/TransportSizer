@@ -970,9 +970,9 @@ Describe 'Exchange Log Report import' {
         $script:ElrRows = $rows.ToArray()
 
         $script:ElrReports = Join-Path $script:Work 'elr-reports'
-        $script:ElrMailbox = Join-Path $script:ElrReports 'EXLAB_Detailed_202610030800_080000'
+        $script:ElrMailbox = Join-Path $script:ElrReports 'CONTOSO_Detailed_202610030800_080000'
         [void](New-Item -ItemType Directory -Path $script:ElrMailbox -Force)
-        Write-ElrCsv (Join-Path $script:ElrMailbox 'EXLAB-Messages.csv') $script:ElrHeader $script:ElrRows
+        Write-ElrCsv (Join-Path $script:ElrMailbox 'CONTOSO-Messages.csv') $script:ElrHeader $script:ElrRows
         $sessionHeader = @('Time', 'End', 'Server', 'Direction', 'Role', 'Connector', 'Remote', 'Local', 'HELO', 'TLS', 'Authentication', 'Mail from', 'Recipient count', 'Recipients', 'Message ID', 'Status', 'Response', 'Session ID', 'Transcript')
         $session = { param($Server, $Direction, $Role, $Tls, $Status, $Id) @('2026-10-01 09:00:00', '', $Server, $Direction, $Role, 'Default', '10.0.0.1:1000', '10.0.0.2:25', 'mail.test', $Tls, 'Anonymous', 'a@b.c', 1, 'u1@contoso.com', '<m@test>', $Status, '250 2.6.0 "queued"; ok', $Id, "S: 220 ready`nC: EHLO mail.test; x") }
         # Hub: S1 3 messages over TLS, S2 1 message without TLS, S3 refused over TLS -> 4 / 2 = 2 messages per session, 2 / 3 TLS.
@@ -981,12 +981,12 @@ Describe 'Exchange Log Report import' {
             (& $session 'REF-MAILBOX' 'Receive' 'Hub' 'No' 'Accepted' 'S2'), (& $session 'EXMBX2' 'Receive' 'Hub' 'TLS 1.2' 'Rejected' 'S3')
             (& $session 'REF-MAILBOX' 'Receive' 'FrontEnd' 'TLS 1.2' 'Accepted' 'F1'), (& $session 'REF-MAILBOX' 'Send' 'Hub' 'TLS 1.2' 'Sent' 'X1')
         )
-        Write-ElrCsv (Join-Path $script:ElrMailbox 'EXLAB-SmtpSessions.csv') $sessionHeader $sessions
+        Write-ElrCsv (Join-Path $script:ElrMailbox 'CONTOSO-SmtpSessions.csv') $sessionHeader $sessions
         # An older detailed report in the same folder: the most recent one is taken.
-        $older = Join-Path $script:ElrReports 'EXLAB_Detailed_202609010800_080000'
+        $older = Join-Path $script:ElrReports 'CONTOSO_Detailed_202609010800_080000'
         [void](New-Item -ItemType Directory -Path $older -Force)
-        Write-ElrCsv (Join-Path $older 'EXLAB-Messages.csv') $script:ElrHeader @($script:ElrRows[0])
-        (Get-Item (Join-Path $older 'EXLAB-Messages.csv')).LastWriteTime = (Get-Date).AddDays(-30)
+        Write-ElrCsv (Join-Path $older 'CONTOSO-Messages.csv') $script:ElrHeader @($script:ElrRows[0])
+        (Get-Item (Join-Path $older 'CONTOSO-Messages.csv')).LastWriteTime = (Get-Date).AddDays(-30)
     }
     It 'turns a detailed report into flows: 16 inbound, 6 outbound (2 domains), 6 internal messages over 48 h' {
         $r = Import-TsLogReport -Path $script:ElrMailbox
@@ -1016,7 +1016,7 @@ Describe 'Exchange Log Report import' {
         $r.Warnings -join ' ' | Should -BeLike '*1 rapport(s) de journal exclus*'
     }
     It 'measures the receive sessions of the transport service (Hub before FrontEnd): 2 messages per session, 67 % TLS' {
-        $r = Import-TsLogReport -Path (Join-Path $script:ElrMailbox 'EXLAB-SmtpSessions.csv')
+        $r = Import-TsLogReport -Path (Join-Path $script:ElrMailbox 'CONTOSO-SmtpSessions.csv')
         $r.Sessions.Role | Should -Be 'Hub'
         $r.Sessions.Sessions | Should -Be 3
         $r.Load.MessagesPerSession | Should -Be 2
@@ -1055,7 +1055,7 @@ Describe 'Exchange Log Report import' {
             foreach ($hour in $offHours) { for ($i = 0; $i -lt 2; $i++) { $rows.Add((& $script:NewElrMessage ('{0} {1:00}:{2:00}:00' -f $date, $hour, $i) 'Delivered' 'u1@contoso.com' 1 50 'Incoming')) } }
             $rows.Add((& $script:NewElrMessage ('{0} 23:30:00' -f $date) 'Delivered' 'u1@contoso.com' 1 50 'Incoming'))
         }
-        Write-ElrCsv (Join-Path $office 'EXLAB-Messages.csv') $script:ElrHeader $rows.ToArray()
+        Write-ElrCsv (Join-Path $office 'CONTOSO-Messages.csv') $script:ElrHeader $rows.ToArray()
         $r = Import-TsLogReport -Path $office -Role Mailbox
         $r.Load.WorkingHours | Should -Be 6
         $r.Load.OffHoursPercent | Should -Be 20
@@ -1066,7 +1066,7 @@ Describe 'Exchange Log Report import' {
     It 'refuses a usage report and explains how to get the detailed one' {
         $usage = Join-Path $script:Work 'elr-usage'
         [void](New-Item -ItemType Directory -Path $usage -Force)
-        Write-ElrCsv (Join-Path $usage 'EXLAB-Daily.csv') @('Day', 'Server', 'Messages') @(, @('2026-10-01', 'REF-MAILBOX', 10))
+        Write-ElrCsv (Join-Path $usage 'CONTOSO-Daily.csv') @('Day', 'Server', 'Messages') @(, @('2026-10-01', 'REF-MAILBOX', 10))
         { Import-TsLogReport -Path $usage } | Should -Throw -ExpectedMessage '*-ReportType Detailed*'
     }
     It 'puts the traffic in a scenario and keeps the other inputs' {
